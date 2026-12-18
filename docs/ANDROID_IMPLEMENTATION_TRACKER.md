@@ -11,18 +11,18 @@ This tracker separates an actual phone build from a desktop build that merely pa
 
 ## Milestone A — Android core compatibility
 
-- [ ] Cross-compile the platform, engine, AI, and setup crates for aarch64-linux-android.
+- [x] Cross-compile the platform, engine, AI, and setup crates for aarch64-linux-android (GitHub Actions passed).
 - [ ] Record and fix Android-only dependency/compiler blockers.
-- [ ] Gate desktop-only services and integrations by target.
+- [x] Gate desktop-only UI updates, file dialogs, and clipboard integrations by target; Android now displays explicit notices for unsupported file selection/report export.
 - [ ] Keep unsupported functions visibly unavailable rather than allowing runtime crashes.
 
-The Android core target audit workflow performs the first diagnostic cross-compilation. It dynamically selects the newest stable Android SDK platform and NDK published to the runner's SDK package catalog, instead of pinning an older API/NDK release. It is not an APK build. It uses the Android SDK manager on the hosted runner to accept SDK licenses and install the NDK. The license pipeline is configured to tolerate the expected early exit of the `yes` input process without hiding an SDK manager failure.
+The Android target audit workflow cross-compiles the platform, engine, AI, and setup crates. The first run passed. A second check now also targets the Android cdylib app shell. It dynamically selects the newest stable Android SDK platform and NDK published to the runner's SDK package catalog, instead of pinning an older API/NDK release. It is not an APK build. Android Storage Access Framework (SAF) file selection, report export, and clipboard replacement are still outstanding; these are explicitly surfaced as unavailable rather than silently failing. It uses the Android SDK manager on the hosted runner to accept SDK licenses and install the NDK. The license pipeline is configured to tolerate the expected early exit of the `yes` input process without hiding an SDK manager failure.
 
 ## Milestone B — Android application shell
 
-- [ ] Add an Android cdylib entry point using the eframe Android activity integration.
-- [ ] Reuse the existing CraftApp only after its UI dependencies compile on Android.
-- [ ] Add Android app metadata, package ID, app label, icon, and minimum SDK.
+- [x] Add an Android cdylib entry point using the eframe Android activity integration.
+- [ ] Verify the existing CraftApp and UI dependency graph compile for Android (new app-shell CI check pending).
+- [ ] Complete Android packaging metadata, icon, minimum SDK, and manifest; package ID and app label are configured.
 - [ ] Configure app-private storage and Android-safe key storage.
 
 ## Milestone C — Debug APK
