@@ -2851,6 +2851,10 @@ impl CraftApp {
                 ctx.set_zoom_factor(next);
             }
         }
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        let update_dismissed = self.updates.dismiss();
+        #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+        let update_dismissed = false;
         if esc {
             if self.state.palette.open {
                 self.state.palette.open = false;
@@ -2858,7 +2862,7 @@ impl CraftApp {
                 home::dismiss(self);
             } else if self.state.settings_open {
                 self.state.settings_open = false;
-            } else if self.updates.dismiss() {
+            } else if update_dismissed {
                 // After the dialogs and Settings: they are Modals, drawn over the update window.
             } else if !matches!(self.state.screen, Screen::Home | Screen::Workbench) && !self.text_was_focused {
                 // Back to Home, unless Esc was meant for a text field. egui has already let go of
