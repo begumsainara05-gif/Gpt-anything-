@@ -21,7 +21,7 @@ The Android target audit workflow cross-compiles the platform, engine, AI, and s
 ## Milestone B — Android application shell
 
 - [x] Add an Android cdylib entry point using the eframe Android activity integration.
-- [ ] Verify the existing CraftApp and UI dependency graph compile for Android (new app-shell CI check pending).
+- [ ] Verify the existing CraftApp and UI dependency graph compile for Android (app-shell CI check pending).
 - [ ] Complete Android packaging metadata and manifest; package ID, app label, and minimum SDK are configured. Verify launcher icon in the APK.
 - [ ] Configure app-private storage and Android-safe key storage.
 
@@ -52,5 +52,5 @@ No milestone is considered complete from a workflow badge alone; the APK and rea
 - Android minimum SDK is now API 26 (Android 8.0), required by the picker's Android helper.
 - Android can select one file at a time for target-file, agent-program, picture, and message-attachment flows. Selected SAF content is copied into app cache before the picker-owned temporary file is released.
 - Android report export now uses the system create-document flow.
-- Still not implemented: folder/tree selection (needed for project roots and game folders), multi-file selection, and saving extracted game pictures through SAF. The picker crate used here does not expose folder picking.
+- Still not implemented: folder/tree selection (needed for project roots and game folders) and multi-file selection. Extracted game pictures now export to a temporary file and then use the Android SAF create-document flow; this still needs CI and device verification. The picker crate used here does not expose folder picking.
 - Physical-device testing remains required for document-provider compatibility, keyboard/IME, rotation, and lifecycle behavior.
