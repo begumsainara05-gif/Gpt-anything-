@@ -3,6 +3,7 @@ name: Android debug APK
 on:
   workflow_dispatch:
   pull_request:
+    branches: [fix/remove-invalid-gradle-android-ci]
     paths:
       - "apps/craft-anything/**"
       - "crates/ui-egui/**"
