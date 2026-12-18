@@ -45,7 +45,7 @@ fn maximized(ctx: &egui::Context) -> bool {
 
 /// The window edge (or corner) under the pointer, when the window can be resized from there.
 pub fn edge_at(ctx: &egui::Context) -> Option<ResizeDirection> {
-    if NATIVE_FRAME || maximized(ctx) {
+    if NATIVE_FRAME || cfg!(target_os = "android") || maximized(ctx) {
         return None;
     }
     let pos = ctx.input(|i| i.pointer.hover_pos())?;
@@ -135,12 +135,14 @@ pub fn show(app: &mut CraftApp, ui: &mut Ui) {
     // before the controls, so they get their own clicks.
     // Not focusable: it's the window's own frame, with nothing a key could do, so tabbing
     // stopped on a nameless strip (#2813). Moving the window from the keyboard is the system's.
-    let drag = ui.interact(bar, ui.scope_id().with("titlebar-drag"), egui::Sense::click_and_drag() - egui::Sense::FOCUSABLE);
-    if edge_at(&ctx).is_none() && drag.drag_started_by(egui::PointerButton::Primary) {
-        ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
-    }
-    if drag.double_clicked() {
-        ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!maximized(&ctx)));
+    if !cfg!(target_os = "android") {
+        let drag = ui.interact(bar, ui.scope_id().with("titlebar-drag"), egui::Sense::click_and_drag() - egui::Sense::FOCUSABLE);
+        if edge_at(&ctx).is_none() && drag.drag_started_by(egui::PointerButton::Primary) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
+        }
+        if drag.double_clicked() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!maximized(&ctx)));
+        }
     }
     ui.painter().hline(bar.x_range(), bar.bottom() - 0.5 * s, egui::Stroke::new(s, t.separator));
     // A download anywhere in the app fills the bottom edge of the bar, on every screen.
@@ -182,7 +184,7 @@ pub fn show(app: &mut CraftApp, ui: &mut Ui) {
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
-            if !NATIVE_FRAME {
+            if !NATIVE_FRAME && !cfg!(target_os = "android") {
                 if window_button(ui, "x", "Close", true).clicked() {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
