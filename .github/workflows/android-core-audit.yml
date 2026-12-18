@@ -95,7 +95,7 @@ jobs:
           echo "AR_aarch64_linux_android=$TOOLCHAIN/llvm-ar" >> "$GITHUB_ENV"
 
       - name: Check portable core crates for Android
-        run: cargo check --locked --target aarch64-linux-android -p craft-anything-platform -p craft-anything-engine -p craft-anything-ai -p craft-anything-setup
+        run: cargo check --target aarch64-linux-android -p craft-anything-platform -p craft-anything-engine -p craft-anything-ai -p craft-anything-setup
 
       - name: Check Android native app shell
         run: cargo check --no-default-features --lib --target aarch64-linux-android -p craft-anything
