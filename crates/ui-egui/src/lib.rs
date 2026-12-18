@@ -535,7 +535,7 @@ pub enum RendererSetAside {
 }
 
 pub struct CraftApp {
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub(crate) updates: updates::Updates,
     pub engine: Arc<Engine>,
     pub hub: Arc<AiHub>,
@@ -763,14 +763,14 @@ pub struct CraftApp {
 
 impl CraftApp {
     /// Show the last update's result once the native window begins drawing.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub fn show_update_outcome_on_start(&mut self) {
         self.updates.startup();
     }
 
     /// Look for a newer release once the native window begins drawing, when the person allows it
     /// (Settings → General). Home offers one that is found; no answer says nothing.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub fn check_for_updates_on_start(&mut self) {
         if self.settings.check_for_updates {
             self.updates.check_at_start();
@@ -787,7 +787,7 @@ impl CraftApp {
         };
         i18n::set_language(&settings.language);
         let mut app = CraftApp {
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             updates: Default::default(),
             engine,
             hub,
@@ -1585,9 +1585,9 @@ impl CraftApp {
         if self.headless {
             return;
         }
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         let suggested = game_files::suggested_name(self);
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         self.jobs.spawn("Choose a file", false, move |_| {
             let d = rfd::AsyncFileDialog::new();
             if matches!(pick, Pick::Pictures | Pick::Attach) {
@@ -1623,6 +1623,8 @@ impl CraftApp {
             };
             Ok(Done::Picked { pick, path: handle.map(|h| h.path().to_path_buf()) })
         });
+        #[cfg(target_os = "android")]
+        self.toast(tr("Android file selection is not available in this build yet."), true);
     }
 
     /// The overview tool used for a "first look" and for answering without an AI.
@@ -2027,9 +2029,11 @@ impl CraftApp {
         if self.headless {
             return;
         }
+        #[cfg(not(target_os = "android"))]
         let name = self.view.active_target().map(|t| format!("{} report.md", t.name)).unwrap_or_else(|| "Craft Anything report.md".into());
+        #[cfg(not(target_os = "android"))]
         let engine = self.engine.clone();
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         self.jobs.spawn("Export report", true, move |_| {
             let picked = pollster::block_on(
                 rfd::AsyncFileDialog::new().set_title(tr("Save the report")).set_file_name(&name).add_filter("Markdown", &["md"]).save_file(),
@@ -2041,6 +2045,8 @@ impl CraftApp {
             engine.call("core_report_save", params, CallOptions::new(Caller::Ui)).map_err(|e| e.message)?;
             Ok(Done::Wrote { what: "report".into(), path: Some(path) })
         });
+        #[cfg(target_os = "android")]
+        self.toast(tr("Report export needs Android file access, which is not available yet."), true);
     }
 
     // ---- results ----------------------------------------------------------------------------
@@ -2632,7 +2638,7 @@ impl CraftApp {
     /// Whether an update may install now: it closes the app, so not while work is running or
     /// unsaved, nor while a sign-in window is open (its job is invisible, and closing would lose
     /// the sign-in before the browser profile is saved).
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub(crate) fn safe_to_install(&self) -> bool {
         !self.jobs.busy()
             && !self.runs.any_busy()
@@ -2652,7 +2658,7 @@ impl CraftApp {
 
     fn draw(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         {
             let safe = self.safe_to_install();
             if self.updates.show(&ctx, safe) {
@@ -3049,10 +3055,10 @@ pub fn kind_icon(k: TargetKind) -> &'static str {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 pub mod updates;
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 impl Drop for CraftApp {
     fn drop(&mut self) {
         self.updates.finish();
