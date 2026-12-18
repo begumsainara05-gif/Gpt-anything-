@@ -16,10 +16,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     nodejs npm \
     && rm -rf /var/lib/apt/lists/*
 
-RUN rustup update stable \
-    && rustup default stable \
-    && rustup component add rustfmt clippy \
-    && rustup target add wasm32-unknown-unknown
+RUN rustup toolchain install 1.97.0 --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown \
+    && rustup default 1.97.0
 
 RUN useradd --create-home --shell /bin/bash vscode \
     && chown -R vscode:vscode /usr/local/cargo /usr/local/rustup
