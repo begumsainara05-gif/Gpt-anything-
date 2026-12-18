@@ -1675,9 +1675,9 @@ impl CraftApp {
                     .duration_since(std::time::UNIX_EPOCH)
                     .unwrap_or_default()
                     .as_nanos();
-                let cache = std::env::temp_dir().join("gpt-anything-picked");
-                std::fs::create_dir_all(&cache).map_err(|e| format!("Could not prepare app cache: {e}"))?;
-                let destination = cache.join(format!("{stamp}-{safe_name}"));
+                // Use the OS temporary directory directly; the SAF picker has already
+                // materialized the selected content and this worker owns the copy operation.
+                let destination = std::env::temp_dir().join(format!("gpt-anything-picked-{stamp}-{safe_name}"));
                 std::fs::copy(local.path(), &destination)
                     .map_err(|e| format!("Could not copy the selected file into app cache: {e}"))?;
                 Ok(match pick {
