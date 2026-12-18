@@ -1625,6 +1625,15 @@ impl CraftApp {
         });
         #[cfg(target_os = "android")]
         {
+            if pick == Pick::SavePicture {
+                let stamp = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_nanos();
+                let output = std::env::temp_dir().join(format!("gpt-anything-picture-export-{stamp}.png"));
+                game_files::save_to(self, output);
+                return;
+            }
             let supported = matches!(pick, Pick::OpenFile | Pick::TargetFile | Pick::AgentProgram | Pick::Pictures | Pick::Attach);
             if !supported {
                 self.toast(
@@ -2577,6 +2586,8 @@ impl CraftApp {
                     self.log(false, format!("Wrote {what} to {}", p.display()));
                 } else if what == "report-saved" {
                     self.toast(tr("Report saved to the location you selected."), false);
+                } else if what == "picture-saved" {
+                    self.toast(tr("Picture saved to the location you selected."), false);
                 }
             }
         }
