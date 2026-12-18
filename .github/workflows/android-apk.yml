@@ -62,8 +62,10 @@ jobs:
           "$SDKMANAGER" --channel=0 --install "$PLATFORM" "$NDK" "$BUILD_TOOLS"
           API="${PLATFORM##*-}"
           NDK_VERSION="${NDK#ndk;}"
-          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-          echo "ANDROID_API=$API" >> "$GITHUB_ENV"
+          {
+            echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/$NDK_VERSION"
+            echo "ANDROID_API=$API"
+          } >> "$GITHUB_ENV"
 
       - name: Configure Android native linker
         shell: bash
@@ -72,9 +74,11 @@ jobs:
           TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
           LINKER="$TOOLCHAIN/aarch64-linux-android${ANDROID_API}-clang"
           test -x "$LINKER"
-          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$LINKER" >> "$GITHUB_ENV"
-          echo "CC_aarch64_linux_android=$LINKER" >> "$GITHUB_ENV"
-          echo "AR_aarch64_linux_android=$TOOLCHAIN/llvm-ar" >> "$GITHUB_ENV"
+          {
+            echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$LINKER"
+            echo "CC_aarch64_linux_android=$LINKER"
+            echo "AR_aarch64_linux_android=$TOOLCHAIN/llvm-ar"
+          } >> "$GITHUB_ENV"
 
       - name: Install cargo-apk
         run: cargo install cargo-apk --locked
