@@ -42,8 +42,25 @@ wasm-plugins = ["craft-anything-engine/wasm-plugins"]
 
 [package.metadata.android]
 package = "ai.gptanything.app"
-label = "GPT Anything"
 build_targets = ["aarch64-linux-android"]
+
+[package.metadata.android.sdk]
+min_sdk_version = 23
+target_sdk_version = 36
+
+[package.metadata.android.application]
+label = "GPT Anything"
+extract_native_libs = true
+uses_cleartext_traffic = false
+
+[package.metadata.android.application.activity]
+label = "GPT Anything"
+exported = true
+resizeable_activity = true
+orientation = "unspecified"
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.INTERNET"
 
 [build-dependencies]
 winresource = "0.1"
