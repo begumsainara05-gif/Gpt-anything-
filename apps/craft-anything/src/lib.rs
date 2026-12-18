@@ -1,12 +1,17 @@
 //! Android native entry point for the Craft Anything mobile build.
 #![allow(unsafe_code)] // Required only for the platform-mandated android_main symbol.
 
+#[cfg(target_os = "android")]
 use craft_anything_ai::AiHub;
+#[cfg(target_os = "android")]
 use craft_anything_engine::{Engine, Session, Settings};
+#[cfg(target_os = "android")]
 use craft_anything_ui_egui::CraftApp;
+#[cfg(target_os = "android")]
 use std::sync::Arc;
 
 /// Entry point called by Android's native activity integration.
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 pub fn android_main(app: winit::platform::android::activity::AndroidApp) {
     let mut session = Session::new(Settings::load());
