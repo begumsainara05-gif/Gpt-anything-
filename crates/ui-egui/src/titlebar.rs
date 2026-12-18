@@ -15,9 +15,9 @@ use egui::{RichText, Ui, Vec2};
 pub const NATIVE_FRAME: bool = cfg!(target_os = "macos");
 /// Height of the custom title bar. On macOS it matches the system's title bar, so its window
 /// buttons sit centred in it.
-pub const HEIGHT: f32 = if NATIVE_FRAME { 32.0 } else { 40.0 };
+pub const HEIGHT: f32 = if NATIVE_FRAME { 32.0 } else if cfg!(target_os = "android") { 48.0 } else { 40.0 };
 /// Height of the switches and buttons in the bar.
-const CONTROL: f32 = if NATIVE_FRAME { 26.0 } else { 30.0 };
+const CONTROL: f32 = if NATIVE_FRAME { 26.0 } else if cfg!(target_os = "android") { 40.0 } else { 30.0 };
 /// How close to the window edge the pointer must be to resize.
 const EDGE: f32 = 5.0;
 /// Room left of the app mark for macOS's window buttons.
@@ -68,7 +68,7 @@ pub fn edge_at(ctx: &egui::Context) -> Option<ResizeDirection> {
 /// Windows draws a line of its own along the top of a window without a frame; a second one from
 /// us made the top edge twice as thick as the others, so there the top is left to it.
 pub fn window_edge(ctx: &egui::Context) {
-    if NATIVE_FRAME || maximized(ctx) {
+    if NATIVE_FRAME || cfg!(target_os = "android") || maximized(ctx) {
         return;
     }
     let t = Tokens::get(ctx);
@@ -162,7 +162,7 @@ pub fn show(app: &mut CraftApp, ui: &mut Ui) {
         if home.on_hover_text(tr("Home")).clicked() {
             app.state.screen = Screen::Home;
         }
-        ui.label(theme::label_text("Craft Anything", theme::LABEL * s).color(t.text).strong());
+        ui.label(theme::label_text(if cfg!(target_os = "android") { "GPT Anything" } else { "Craft Anything" }, theme::LABEL * s).color(t.text).strong());
         let in_project = app.state.screen == Screen::Project;
         let project = if in_project { app.workspace.as_ref().map(|w| w.manifest.name.clone()) } else { app.view.project.clone() };
         let target = if in_project { None } else { app.view.active_target().map(|t| (t.name.clone(), t.kind)) };
@@ -184,7 +184,15 @@ pub fn show(app: &mut CraftApp, ui: &mut Ui) {
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
-            if !NATIVE_FRAME && !cfg!(target_os = "android") {
+            if cfg!(target_os = "android") {
+                if icons::button_box(ui, "settings", CONTROL * s, app.state.settings_open, "Settings").clicked() {
+                    app.state.settings_open = !app.state.settings_open;
+                }
+                usage_pill(app, ui);
+                crate::requests_ui::label(app, ui, CONTROL, s);
+                return;
+            }
+            if !NATIVE_FRAME {
                 if window_button(ui, "x", "Close", true).clicked() {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
