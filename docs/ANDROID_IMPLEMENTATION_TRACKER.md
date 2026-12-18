@@ -1,0 +1,47 @@
+# GPT Anything Android port: implementation tracker
+
+This tracker separates an actual phone build from a desktop build that merely passes Rust CI.
+
+## Current baseline
+
+- The inherited project is a Rust workspace with an eframe/egui desktop app, CLI/MCP server, and a small WASM file viewer.
+- The WASM viewer is not the full rebuild interface.
+- The generic Gradle workflow was removed in the CI cleanup PR because there is no Gradle project in this repository.
+- eframe supports Android, but the application still needs an Android activity entry point and platform-specific dependency work.
+
+## Milestone A — Android core compatibility
+
+- [ ] Cross-compile the platform, engine, AI, and setup crates for aarch64-linux-android.
+- [ ] Record and fix Android-only dependency/compiler blockers.
+- [ ] Gate desktop-only services and integrations by target.
+- [ ] Keep unsupported functions visibly unavailable rather than allowing runtime crashes.
+
+The Android core target audit workflow performs the first diagnostic cross-compilation. It is not an APK build.
+
+## Milestone B — Android application shell
+
+- [ ] Add an Android cdylib entry point using the eframe Android activity integration.
+- [ ] Reuse the existing CraftApp only after its UI dependencies compile on Android.
+- [ ] Add Android app metadata, package ID, app label, icon, and minimum SDK.
+- [ ] Configure app-private storage and Android-safe key storage.
+
+## Milestone C — Debug APK
+
+- [ ] Build a debug APK on GitHub-hosted runners.
+- [ ] Upload the APK as a short-lived Actions artifact.
+- [ ] Install and test on a physical Android device.
+- [ ] Verify keyboard, touch, rotation, storage access, network access, and background/resume behavior.
+
+## Milestone D — Phone-first usability
+
+- [ ] Review every core screen at phone width.
+- [ ] Replace desktop-only menus and dialogs with mobile controls.
+- [ ] Confirm the project creation, study, build, check, and refinement flow works end to end.
+
+## Milestone E — Release
+
+- [ ] Complete privacy, licensing, attribution, and support information.
+- [ ] Add release signing through repository secrets only after debug testing.
+- [ ] Publish a versioned APK and release notes.
+
+No milestone is considered complete from a workflow badge alone; the APK and real-device behavior must be verified.
