@@ -16,13 +16,13 @@ This tracker separates an actual phone build from a desktop build that merely pa
 - [x] Gate desktop-only UI updates, file dialogs, and clipboard integrations by target; Android now displays explicit notices for unsupported file selection/report export.
 - [ ] Keep unsupported functions visibly unavailable rather than allowing runtime crashes.
 
-The Android target audit workflow cross-compiles the platform, engine, AI, and setup crates. The first run passed. A second check now also targets the Android cdylib app shell. It dynamically selects the newest stable Android SDK platform and NDK published to the runner's SDK package catalog, instead of pinning an older API/NDK release. It is not an APK build. Android Storage Access Framework (SAF) file selection, report export, and clipboard replacement are still outstanding; these are explicitly surfaced as unavailable rather than silently failing. It uses the Android SDK manager on the hosted runner to accept SDK licenses and install the NDK. The license pipeline is configured to tolerate the expected early exit of the `yes` input process without hiding an SDK manager failure.
+The Android target audit workflow cross-compiles the platform, engine, AI, and setup crates; the portable core check passed in CI. A second check also targets the Android cdylib app shell and remains pending verification. The workflow dynamically selects the newest stable Android SDK platform and NDK published to the runner's SDK package catalog. Android SAF single-file selection and report export are implemented; folder/tree selection, multi-file selection, extracted-picture save dialogs, and clipboard image paste remain unavailable. Unsupported actions show explicit notices rather than silently failing.
 
 ## Milestone B — Android application shell
 
 - [x] Add an Android cdylib entry point using the eframe Android activity integration.
 - [ ] Verify the existing CraftApp and UI dependency graph compile for Android (new app-shell CI check pending).
-- [ ] Complete Android packaging metadata, icon, minimum SDK, and manifest; package ID and app label are configured.
+- [ ] Complete Android packaging metadata and manifest; package ID, app label, and minimum SDK are configured. Verify launcher icon in the APK.
 - [ ] Configure app-private storage and Android-safe key storage.
 
 ## Milestone C — Debug APK
