@@ -1,0 +1,77 @@
+name: GPT Anything cloud build
+
+on:
+  push:
+    branches:
+      - feature/github-actions-build
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpt-anything-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux checks and downloadable binaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Linux desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxrandr-dev \
+            libxi-dev \
+            libgl1-mesa-dev \
+            libgtk-3-dev
+
+      - name: Install Rust 1.97.0 and WebAssembly target
+        uses: dtolnay/rust-toolchain@1.97.0
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run the repository quality gate
+        run: cargo xtask ci
+
+      - name: Build desktop application and CLI
+        run: cargo build --release -p craft-anything -p craft-anything-cli
+
+      - name: Package Linux x86_64 binaries
+        run: |
+          mkdir -p dist
+          cp target/release/craft-anything dist/
+          cp target/release/craft-anything-cli dist/
+          cat > dist/README.txt <<'EOF'
+          GPT Anything Linux x86_64 build
+          
+          Binaries:
+          - craft-anything: native desktop application
+          - craft-anything-cli: command-line interface and MCP entry point
+          
+          These are Linux x86_64 executables, not Android APKs.
+          They may require system libraries supplied by your Linux distribution.
+          Source and license notices are available in the repository.
+          EOF
+          tar -czf gpt-anything-linux-x86_64.tar.gz -C dist .
+
+      - name: Upload downloadable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpt-anything-linux-x86_64
+          path: gpt-anything-linux-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 14
