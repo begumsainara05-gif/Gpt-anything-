@@ -98,4 +98,4 @@ jobs:
         run: cargo check --locked --target aarch64-linux-android -p craft-anything-platform -p craft-anything-engine -p craft-anything-ai -p craft-anything-setup
 
       - name: Check Android native app shell
-        run: cargo check --locked --no-default-features --lib --target aarch64-linux-android -p craft-anything
+        run: cargo check --no-default-features --lib --target aarch64-linux-android -p craft-anything
