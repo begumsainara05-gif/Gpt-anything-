@@ -99,3 +99,6 @@ jobs:
 
       - name: Check Android native app shell
         run: cargo check --no-default-features --lib --target aarch64-linux-android -p craft-anything
+
+      - name: Report generated Android lockfile changes
+        run: git diff -- Cargo.lock
