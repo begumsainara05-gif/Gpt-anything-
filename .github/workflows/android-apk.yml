@@ -76,7 +76,7 @@ jobs:
         run: cargo install cargo-apk --locked
 
       - name: Build Android debug APK
-        run: cargo apk build --locked --release --package craft-anything --target aarch64-linux-android --no-default-features
+        run: cargo apk build --release --package craft-anything --target aarch64-linux-android --no-default-features
 
       - name: Stage APK artifact
         shell: bash
