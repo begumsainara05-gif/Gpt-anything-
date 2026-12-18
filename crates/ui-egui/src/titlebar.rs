@@ -199,7 +199,7 @@ pub fn show(app: &mut CraftApp, ui: &mut Ui) {
             // Without window buttons on the right, keep the controls off the window's rounded corner.
             ui.add_space(if NATIVE_FRAME { 12.0 } else { 4.0 } * s);
             // Help sits at the end of the bar, apart from what changes how the app works.
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             {
                 let help = icons::button_box(ui, "circle-help", CONTROL * s, false, "Help");
                 egui::Popup::from_toggle_button_response(&help).show(|ui| {
