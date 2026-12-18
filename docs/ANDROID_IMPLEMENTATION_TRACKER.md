@@ -16,7 +16,7 @@ This tracker separates an actual phone build from a desktop build that merely pa
 - [ ] Gate desktop-only services and integrations by target.
 - [ ] Keep unsupported functions visibly unavailable rather than allowing runtime crashes.
 
-The Android core target audit workflow performs the first diagnostic cross-compilation. It is not an APK build.
+The Android core target audit workflow performs the first diagnostic cross-compilation. It is not an APK build. It uses the Android NDK already available through the runner's SDK manager; it does not invoke a Gradle project.
 
 ## Milestone B — Android application shell
 
