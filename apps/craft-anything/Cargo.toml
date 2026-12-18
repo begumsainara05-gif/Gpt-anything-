@@ -10,6 +10,14 @@ build = "build.rs"
 [lints]
 workspace = true
 
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "craft-anything"
+path = "src/main.rs"
+required-features = ["desktop"]
+
 [dependencies]
 craft-anything-engine = { workspace = true }
 craft-anything-platform = { workspace = true }
@@ -17,17 +25,27 @@ craft-anything-ai = { workspace = true }
 craft-anything-setup = { workspace = true }
 craft-anything-ui-egui = { workspace = true }
 craft-nightly = { workspace = true }
-eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "wayland", "x11", "persistence"] }
 log = { workspace = true }
-# The one dialog the app shows itself: when its window can't open, so a start that shows nothing
-# still says why (#166).
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "wayland", "x11", "persistence"] }
 rfd = { workspace = true }
 
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "persistence", "android-native-activity"] }
+winit = { version = "0.30.13", features = ["android-native-activity"] }
+
 [features]
+default = ["desktop"]
+desktop = []
 wasm-plugins = ["craft-anything-engine/wasm-plugins"]
 
+[package.metadata.android]
+package = "ai.gptanything.app"
+label = "GPT Anything"
+build_targets = ["aarch64-linux-android"]
+
 [build-dependencies]
-# Icon + VERSIONINFO for craft-anything.exe; build.rs only uses it when targeting Windows.
 winresource = "0.1"
 
 [dev-dependencies]
