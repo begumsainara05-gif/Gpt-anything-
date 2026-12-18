@@ -45,3 +45,12 @@ The Android target audit workflow cross-compiles the platform, engine, AI, and s
 - [ ] Publish a versioned APK and release notes.
 
 No milestone is considered complete from a workflow badge alone; the APK and real-device behavior must be verified.
+
+
+## Android SAF file access update
+- Added `robius-file-picker 0.3.1` for Android system document selection and report creation.
+- Android minimum SDK is now API 26 (Android 8.0), required by the picker's Android helper.
+- Android can select one file at a time for target-file, agent-program, picture, and message-attachment flows. Selected SAF content is copied into app cache before the picker-owned temporary file is released.
+- Android report export now uses the system create-document flow.
+- Still not implemented: folder/tree selection (needed for project roots and game folders), multi-file selection, and saving extracted game pictures through SAF. The picker crate used here does not expose folder picking.
+- Physical-device testing remains required for document-provider compatibility, keyboard/IME, rotation, and lifecycle behavior.
