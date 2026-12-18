@@ -1624,7 +1624,69 @@ impl CraftApp {
             Ok(Done::Picked { pick, path: handle.map(|h| h.path().to_path_buf()) })
         });
         #[cfg(target_os = "android")]
-        self.toast(tr("Android file selection is not available in this build yet."), true);
+        {
+            let supported = matches!(pick, Pick::OpenFile | Pick::TargetFile | Pick::AgentProgram | Pick::Pictures | Pick::Attach);
+            if !supported {
+                self.toast(
+                    tr("This Android action still needs folder selection or a save-location picker, which is not available yet."),
+                    true,
+                );
+                return;
+            }
+            self.jobs.spawn("Choose a file", false, move |_| {
+                let title = match pick {
+                    Pick::Pictures => tr("Pictures of the original"),
+                    Pick::Attach => tr("Attach a picture or video"),
+                    Pick::TargetFile => tr("Pick the app, game or file to rebuild"),
+                    Pick::AgentProgram => tr("Where is the program?"),
+                    _ => tr("Open an app or file"),
+                };
+                let mime = match pick {
+                    Pick::Pictures => "image/*",
+                    Pick::Attach => "*/*",
+                    _ => "*/*",
+                };
+                let (tx, rx) = std::sync::mpsc::channel();
+                robius_file_picker::FileDialog::new()
+                    .set_title(title)
+                    .set_mime_type(mime)
+                    .pick_file(move |result| {
+                        let _ = tx.send(result);
+                    })
+                    .map_err(|e| format!("Could not open Android file picker: {e:?}"))?;
+                let selected = rx.recv().map_err(|e| format!("Android file picker did not return: {e}"))?
+                    .map_err(|e| format!("Could not read the selected Android file: {e:?}"))?;
+                let Some(selected) = selected else {
+                    return Ok(Done::Picked { pick, path: None });
+                };
+                // SAF's content:// URI is streamed into a temporary local file by the picker.
+                // Copy it to a stable app-cache path before its temporary owner is dropped.
+                let local = selected.into_local_file()
+                    .map_err(|e| format!("Could not copy the selected file into app cache: {e:?}"))?;
+                let original_name = local.display_name()
+                    .map(str::to_owned)
+                    .or_else(|| local.path().file_name().map(|n| n.to_string_lossy().into_owned()))
+                    .unwrap_or_else(|| "picked-file".to_owned());
+                let safe_name = std::path::Path::new(&original_name)
+                    .file_name()
+                    .unwrap_or_else(|| std::ffi::OsStr::new("picked-file"))
+                    .to_string_lossy();
+                let stamp = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_nanos();
+                let cache = std::env::temp_dir().join("gpt-anything-picked");
+                std::fs::create_dir_all(&cache).map_err(|e| format!("Could not prepare app cache: {e}"))?;
+                let destination = cache.join(format!("{stamp}-{safe_name}"));
+                std::fs::copy(local.path(), &destination)
+                    .map_err(|e| format!("Could not copy the selected file into app cache: {e}"))?;
+                Ok(match pick {
+                    Pick::Pictures => Done::Pictures(vec![destination]),
+                    Pick::Attach => Done::ToAttach(vec![destination]),
+                    _ => Done::Picked { pick, path: Some(destination) },
+                })
+            });
+        }
     }
 
     /// The overview tool used for a "first look" and for answering without an AI.
@@ -2046,7 +2108,28 @@ impl CraftApp {
             Ok(Done::Wrote { what: "report".into(), path: Some(path) })
         });
         #[cfg(target_os = "android")]
-        self.toast(tr("Report export needs Android file access, which is not available yet."), true);
+        {
+            let name = self.view.active_target()
+                .map(|t| format!("{} report.md", t.name))
+                .unwrap_or_else(|| "GPT Anything report.md".into());
+            self.jobs.spawn("Export report", true, move |_| {
+                let (tx, rx) = std::sync::mpsc::channel();
+                robius_file_picker::FileDialog::new()
+                    .set_title(tr("Save the report"))
+                    .set_file_name(&name)
+                    .set_mime_type("text/markdown")
+                    .save_data(md.into_bytes(), move |result| {
+                        let _ = tx.send(result);
+                    })
+                    .map_err(|e| format!("Could not open Android save dialog: {e:?}"))?;
+                let saved = rx.recv().map_err(|e| format!("Android save dialog did not return: {e}"))?
+                    .map_err(|e| format!("Could not save the report: {e:?}"))?;
+                Ok(Done::Wrote {
+                    what: if saved.is_some() { "report-saved".into() } else { "report-cancelled".into() },
+                    path: None,
+                })
+            });
+        }
     }
 
     // ---- results ----------------------------------------------------------------------------
@@ -2492,6 +2575,8 @@ impl CraftApp {
                 if let Some(p) = path {
                     self.toast(format!("{} {}", tr("Saved"), p.display()), false);
                     self.log(false, format!("Wrote {what} to {}", p.display()));
+                } else if what == "report-saved" {
+                    self.toast(tr("Report saved to the location you selected."), false);
                 }
             }
         }
