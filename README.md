@@ -437,3 +437,5 @@ calculator program.
 GPT Anything is an independent modified fork of Craft Anything. It is not an official ArtCraft product and is not sponsored, endorsed, or supported by the upstream project.
 
 The upstream MIT OR Apache-2.0 terms, copyright notices, third-party notices, and asset-specific licences remain applicable. This fork retains the original [MIT](LICENSE-MIT) and [Apache-2.0](LICENSE-APACHE) licence texts, [NOTICE](NOTICE), and [ATTRIBUTION.md](ATTRIBUTION.md).
+
+See [PRIVACY.md](PRIVACY.md) for the preliminary technical privacy notice. It is not a legal review and must be reviewed before release.
