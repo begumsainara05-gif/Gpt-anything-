@@ -105,7 +105,7 @@ jobs:
         run: cargo install cargo-rapk --locked
 
       - name: Build Android debug APK
-        run: cargo rapk build --package craft-anything --target aarch64-linux-android --no-default-features
+        run: cargo rapk build --package craft-anything --target aarch64-linux-android --no-default-features --lib
 
       - name: Stage APK artifact
         shell: bash
