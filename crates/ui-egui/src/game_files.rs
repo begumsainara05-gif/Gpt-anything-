@@ -2,12 +2,12 @@
 //! inside one, and save pictures as PNG files, after the person confirms they may unpack the game.
 //! Everything runs through the engine's `game_*` tools; this screen only shows and asks.
 
+#[cfg(target_os = "android")]
+use crate::Done;
 use crate::i18n::{tr, trf};
 use crate::state::{GameFiles, GameJob, Modal, PendingPicture};
 use crate::theme::{self, Tokens};
 use crate::{CraftApp, Pick, icons, widgets};
-#[cfg(target_os = "android")]
-use crate::Done;
 use craft_anything_engine::evidence::ToolError;
 use egui::{RichText, Sense, Ui, Vec2};
 use serde_json::{Value, json};
