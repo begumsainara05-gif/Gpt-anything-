@@ -2,6 +2,14 @@ name: Android debug APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [fix/remove-invalid-gradle-android-ci]
+    paths:
+      - "apps/craft-anything/**"
+      - "crates/ui-egui/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/android-apk.yml"
   pull_request:
     branches: [fix/remove-invalid-gradle-android-ci]
     paths:
