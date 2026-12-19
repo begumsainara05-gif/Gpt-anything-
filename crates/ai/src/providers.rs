@@ -230,11 +230,13 @@ mod tests {
         assert_eq!(names.len(), all.len(), "two services share a name");
         assert!(all.iter().all(|s| s.kind != BackendKind::AgentCli));
         assert_eq!(all.len(), 6 + PROVIDERS.len());
-        let go = all.iter().find(|s| s.name == "OpenCode Go").expect("OpenCode Go is offered directly");
-        assert_eq!(go.base_url, Some(crate::openai::OPENCODE_GO_BASE));
-        assert_eq!(go.default_model, crate::openai::OPENCODE_GO_DEFAULT_MODEL);
-        assert_eq!(go.key_env, Some("OPENCODEGO_API_KEY"));
-        assert!(!go.needs_address);
+        assert!(all.iter().any(|s| {
+            s.name == "OpenCode Go"
+                && s.base_url == Some(crate::openai::OPENCODE_GO_BASE)
+                && s.default_model == crate::openai::OPENCODE_GO_DEFAULT_MODEL
+                && s.key_env == Some("OPENCODEGO_API_KEY")
+                && !s.needs_address
+        }));
         assert!(all.iter().skip(1).all(|s| !s.needs_address && !s.default_model.is_empty()));
     }
 
