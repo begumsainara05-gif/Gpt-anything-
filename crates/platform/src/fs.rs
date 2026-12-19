@@ -73,8 +73,14 @@ pub fn open_lock_file(path: &Path, create: bool) -> Result<std::fs::File, ToolEr
 /// the process ends, however it ends.
 #[derive(Debug)]
 pub struct HeldLock {
+    #[cfg(target_os = "android")]
+    _guard: std::sync::MutexGuard<'static, ()>,
+    #[cfg(not(target_os = "android"))]
     _file: std::fs::File,
 }
+
+#[cfg(target_os = "android")]
+static ANDROID_CONFIG_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// How long a waiter for [`lock_exclusive`] sleeps between tries.
 const LOCK_POLL: std::time::Duration = std::time::Duration::from_millis(5);
@@ -85,20 +91,43 @@ const LOCK_POLL: std::time::Duration = std::time::Duration::from_millis(5);
 /// `TimedOut` error naming the file; `cancel` is checked between tries. Use it to make a
 /// read, change and replace of a file shared between processes one step.
 pub fn lock_exclusive(path: &Path, wait: std::time::Duration, cancel: Option<&crate::cancel::CancelToken>) -> Result<HeldLock, ToolError> {
-    let file = open_lock_file(path, true)?;
     let started = std::time::Instant::now();
+
+    // Android's Rust std implementation does not support File::try_lock. The Android app runs
+    // its settings writers inside one process, so serialize them with a process-wide mutex.
+    // Desktop platforms retain the OS file lock, which also coordinates separate processes.
+    #[cfg(target_os = "android")]
     loop {
         if let Some(cancel) = cancel {
             cancel.check()?;
         }
-        match file.try_lock() {
-            Ok(()) => return Ok(HeldLock { _file: file }),
-            Err(std::fs::TryLockError::WouldBlock) if started.elapsed() < wait => std::thread::sleep(LOCK_POLL),
-            Err(std::fs::TryLockError::WouldBlock) => {
-                return Err(ToolError::new(ErrorCode::TimedOut, format!("{} stayed locked by another program for {} s.", path.display(), wait.as_secs_f32()))
-                    .with_remediation("Another Craft Anything window, CLI or run is writing the same file. Try again in a moment; nothing was changed."));
+        match ANDROID_CONFIG_LOCK.try_lock() {
+            Ok(guard) => return Ok(HeldLock { _guard: guard }),
+            Err(std::sync::TryLockError::Poisoned(error)) => return Ok(HeldLock { _guard: error.into_inner() }),
+            Err(std::sync::TryLockError::WouldBlock) if started.elapsed() < wait => std::thread::sleep(LOCK_POLL),
+            Err(std::sync::TryLockError::WouldBlock) => {
+                return Err(ToolError::new(ErrorCode::TimedOut, format!("{} stayed locked by another settings writer for {} s.", path.display(), wait.as_secs_f32()))
+                    .with_remediation("Another settings save is still running. Try again in a moment; nothing was changed."));
             }
-            Err(std::fs::TryLockError::Error(e)) => return Err(ToolError::io(path.display(), e)),
+        }
+    }
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let file = open_lock_file(path, true)?;
+        loop {
+            if let Some(cancel) = cancel {
+                cancel.check()?;
+            }
+            match file.try_lock() {
+                Ok(()) => return Ok(HeldLock { _file: file }),
+                Err(std::fs::TryLockError::WouldBlock) if started.elapsed() < wait => std::thread::sleep(LOCK_POLL),
+                Err(std::fs::TryLockError::WouldBlock) => {
+                    return Err(ToolError::new(ErrorCode::TimedOut, format!("{} stayed locked by another program for {} s.", path.display(), wait.as_secs_f32()))
+                        .with_remediation("Another Craft Anything window, CLI or run is writing the same file. Try again in a moment; nothing was changed."));
+                }
+                Err(std::fs::TryLockError::Error(e)) => return Err(ToolError::io(path.display(), e)),
+            }
         }
     }
 }
