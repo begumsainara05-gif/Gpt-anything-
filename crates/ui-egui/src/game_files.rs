@@ -398,7 +398,6 @@ pub fn tool_done(app: &mut CraftApp, job: u64, tool: &str, params: &Value, resul
                     let name = output.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "picture.png".into());
                     app.jobs.spawn(tr("Save a picture"), false, move |_| {
                         let bytes = std::fs::read(&output).map_err(|e| format!("Could not read the exported picture: {e}"))?;
-                        let _ = std::fs::remove_file(&output);
                         let (tx, rx) = std::sync::mpsc::channel();
                         robius_file_picker::FileDialog::new()
                             .set_file_name(name)
