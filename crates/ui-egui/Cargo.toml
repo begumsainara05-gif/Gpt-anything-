@@ -20,10 +20,13 @@ craft-anything-platform = { workspace = true }
 craft-ui = { workspace = true }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 egui_extras = { workspace = true, features = ["svg"] }
-eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "links"] }
+eframe = { workspace = true, features = ["default_fonts", "wgpu", "links"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+eframe = { workspace = true, features = ["accesskit"] }
 
 [target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))'.dependencies]
 craft-ui = { workspace = true, features = ["system_fonts"] }
