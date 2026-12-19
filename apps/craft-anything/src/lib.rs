@@ -21,10 +21,7 @@ pub fn android_main(app: winit::platform::android::activity::AndroidApp) {
     let engine = Engine::shared_with(session, layer_tools, plugins);
     let hub = Arc::new(AiHub::new(engine.clone()));
 
-    let options = eframe::NativeOptions {
-        android_app: Some(app),
-        ..Default::default()
-    };
+    let options = eframe::NativeOptions { android_app: Some(app), ..Default::default() };
     let result = eframe::run_native(
         "GPT Anything",
         options,

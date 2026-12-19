@@ -1626,20 +1626,14 @@ impl CraftApp {
         #[cfg(target_os = "android")]
         {
             if pick == Pick::SavePicture {
-                let stamp = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap_or_default()
-                    .as_nanos();
+                let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
                 let output = std::env::temp_dir().join(format!("gpt-anything-picture-export-{stamp}.png"));
                 game_files::save_to(self, output);
                 return;
             }
             let supported = matches!(pick, Pick::OpenFile | Pick::TargetFile | Pick::AgentProgram | Pick::Pictures | Pick::Attach);
             if !supported {
-                self.toast(
-                    tr("This Android action still needs folder selection or a save-location picker, which is not available yet."),
-                    true,
-                );
+                self.toast(tr("This Android action still needs folder selection or a save-location picker, which is not available yet."), true);
                 return;
             }
             self.jobs.spawn("Choose a file", false, move |_| {
@@ -1663,32 +1657,27 @@ impl CraftApp {
                         let _ = tx.send(result);
                     })
                     .map_err(|e| format!("Could not open Android file picker: {e:?}"))?;
-                let selected = rx.recv().map_err(|e| format!("Android file picker did not return: {e}"))?
+                let selected = rx
+                    .recv()
+                    .map_err(|e| format!("Android file picker did not return: {e}"))?
                     .map_err(|e| format!("Could not read the selected Android file: {e:?}"))?;
                 let Some(selected) = selected else {
                     return Ok(Done::Picked { pick, path: None });
                 };
                 // SAF's content:// URI is streamed into a temporary local file by the picker.
                 // Copy it to a stable app-cache path before its temporary owner is dropped.
-                let local = selected.into_local_file()
-                    .map_err(|e| format!("Could not copy the selected file into app cache: {e:?}"))?;
-                let original_name = local.display_name()
+                let local = selected.into_local_file().map_err(|e| format!("Could not copy the selected file into app cache: {e:?}"))?;
+                let original_name = local
+                    .display_name()
                     .map(str::to_owned)
                     .or_else(|| local.path().file_name().map(|n| n.to_string_lossy().into_owned()))
                     .unwrap_or_else(|| "picked-file".to_owned());
-                let safe_name = std::path::Path::new(&original_name)
-                    .file_name()
-                    .unwrap_or_else(|| std::ffi::OsStr::new("picked-file"))
-                    .to_string_lossy();
-                let stamp = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap_or_default()
-                    .as_nanos();
+                let safe_name = std::path::Path::new(&original_name).file_name().unwrap_or_else(|| std::ffi::OsStr::new("picked-file")).to_string_lossy();
+                let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
                 // Use the OS temporary directory directly; the SAF picker has already
                 // materialized the selected content and this worker owns the copy operation.
                 let destination = std::env::temp_dir().join(format!("gpt-anything-picked-{stamp}-{safe_name}"));
-                std::fs::copy(local.path(), &destination)
-                    .map_err(|e| format!("Could not copy the selected file into app cache: {e}"))?;
+                std::fs::copy(local.path(), &destination).map_err(|e| format!("Could not copy the selected file into app cache: {e}"))?;
                 Ok(match pick {
                     Pick::Pictures => Done::Pictures(vec![destination]),
                     Pick::Attach => Done::ToAttach(vec![destination]),
@@ -2118,9 +2107,7 @@ impl CraftApp {
         });
         #[cfg(target_os = "android")]
         {
-            let name = self.view.active_target()
-                .map(|t| format!("{} report.md", t.name))
-                .unwrap_or_else(|| "GPT Anything report.md".into());
+            let name = self.view.active_target().map(|t| format!("{} report.md", t.name)).unwrap_or_else(|| "GPT Anything report.md".into());
             self.jobs.spawn("Export report", true, move |_| {
                 let (tx, rx) = std::sync::mpsc::channel();
                 robius_file_picker::FileDialog::new()
@@ -2131,12 +2118,9 @@ impl CraftApp {
                         let _ = tx.send(result);
                     })
                     .map_err(|e| format!("Could not open Android save dialog: {e:?}"))?;
-                let saved = rx.recv().map_err(|e| format!("Android save dialog did not return: {e}"))?
-                    .map_err(|e| format!("Could not save the report: {e:?}"))?;
-                Ok(Done::Wrote {
-                    what: if saved.is_some() { "report-saved".into() } else { "report-cancelled".into() },
-                    path: None,
-                })
+                let saved =
+                    rx.recv().map_err(|e| format!("Android save dialog did not return: {e}"))?.map_err(|e| format!("Could not save the report: {e:?}"))?;
+                Ok(Done::Wrote { what: if saved.is_some() { "report-saved".into() } else { "report-cancelled".into() }, path: None })
             });
         }
     }

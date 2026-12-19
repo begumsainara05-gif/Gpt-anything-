@@ -406,12 +406,11 @@ pub fn tool_done(app: &mut CraftApp, job: u64, tool: &str, params: &Value, resul
                                 let _ = tx.send(result);
                             })
                             .map_err(|e| format!("Could not open Android picture save dialog: {e:?}"))?;
-                        let saved = rx.recv().map_err(|e| format!("Android picture save dialog did not return: {e}"))?
+                        let saved = rx
+                            .recv()
+                            .map_err(|e| format!("Android picture save dialog did not return: {e}"))?
                             .map_err(|e| format!("Could not save the picture: {e:?}"))?;
-                        Ok(Done::Wrote {
-                            what: if saved.is_some() { "picture-saved".into() } else { "picture-cancelled".into() },
-                            path: None,
-                        })
+                        Ok(Done::Wrote { what: if saved.is_some() { "picture-saved".into() } else { "picture-cancelled".into() }, path: None })
                     });
                 } else {
                     app.toast(tr("The exported picture path was missing."), true);

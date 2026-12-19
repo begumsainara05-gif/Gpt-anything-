@@ -15,9 +15,21 @@ use egui::{RichText, Ui, Vec2};
 pub const NATIVE_FRAME: bool = cfg!(target_os = "macos");
 /// Height of the custom title bar. On macOS it matches the system's title bar, so its window
 /// buttons sit centred in it.
-pub const HEIGHT: f32 = if NATIVE_FRAME { 32.0 } else if cfg!(target_os = "android") { 48.0 } else { 40.0 };
+pub const HEIGHT: f32 = if NATIVE_FRAME {
+    32.0
+} else if cfg!(target_os = "android") {
+    48.0
+} else {
+    40.0
+};
 /// Height of the switches and buttons in the bar.
-const CONTROL: f32 = if NATIVE_FRAME { 26.0 } else if cfg!(target_os = "android") { 40.0 } else { 30.0 };
+const CONTROL: f32 = if NATIVE_FRAME {
+    26.0
+} else if cfg!(target_os = "android") {
+    40.0
+} else {
+    30.0
+};
 /// How close to the window edge the pointer must be to resize.
 const EDGE: f32 = 5.0;
 /// Room left of the app mark for macOS's window buttons.
