@@ -93,18 +93,41 @@ jobs:
         run: cargo install cargo-rapk --locked
 
       - name: Build Android debug APK
-        run: cargo rapk build --package craft-anything --target aarch64-linux-android --no-default-features
+        shell: bash
+        run: |
+          set -uo pipefail
+          set +e
+          cargo rapk build --package craft-anything --target aarch64-linux-android --no-default-features
+          BUILD_STATUS=$?
+          set -e
 
-      - name: Stage APK artifact
+          # cargo-rapk 0.12 can panic after creating and signing the APK while
+          # trying to classify the Android cdylib as a desktop binary.
+          # Accept that specific post-build failure only when an APK exists;
+          # the next step independently validates the APK before upload.
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            APK="$(find target -type f -name '*.apk' -print -quit)"
+            if [ -z "$APK" ] || [ ! -s "$APK" ]; then
+              echo "Android build failed and no APK was produced (exit $BUILD_STATUS)." >&2
+              exit "$BUILD_STATUS"
+            fi
+            echo "::warning::cargo-rapk exited $BUILD_STATUS after producing an APK; validating the APK before upload."
+          fi
+
+      - name: Stage and validate APK artifact
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
           APK="$(find target -type f -name '*.apk' -print -quit)"
-          if [ -z "$APK" ]; then
-            echo "cargo-rapk completed without producing an APK" >&2
+          if [ -z "$APK" ] || [ ! -s "$APK" ]; then
+            echo "No non-empty APK was produced" >&2
             exit 1
           fi
+          unzip -tq "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
           cp "$APK" dist/GPT-Anything-debug.apk
 
       - name: Upload debug APK
