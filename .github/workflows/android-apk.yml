@@ -27,6 +27,21 @@ permissions:
   contents: read
 
 jobs:
+  provider-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@1.97.0
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Test hosted API provider registry
+        run: cargo test -p craft-anything-ai providers::tests --locked
+
   build-debug-apk:
     runs-on: ubuntu-latest
     steps:
@@ -106,6 +121,19 @@ jobs:
             exit 1
           fi
           cp "$APK" dist/GPT-Anything-debug.apk
+
+      - name: Validate APK archive, package, and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="dist/GPT-Anything-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -x "$BUILD_TOOLS/apksigner"
+          test -x "$BUILD_TOOLS/aapt"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -m 1 '^package:'
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
