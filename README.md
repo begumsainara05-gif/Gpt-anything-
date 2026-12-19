@@ -1,17 +1,8 @@
-<p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
+# GPT Anything
 
-<p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything icon: an engraved raven on a blue tile">
-</p>
+**An independent, community-built fork of [Craft Anything](https://github.com/storytold/craft-anything).**
 
-<h1 align="center">Craft Anything</h1>
+Explore software with evidence, then use AI-assisted tools to create your own projects.
 
 <p align="center">
   <b>English</b> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.pt.md">Português</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a>
@@ -443,12 +434,8 @@ with its author, source and license in [ATTRIBUTION.md](ATTRIBUTION.md).
 The screenshots show sample projects made for them: example.com, a snake game and a small
 calculator program.
 
-The ArtCraft name, wordmark and logos in [`docs/brand/`](docs/brand/) are trademarks of the
-ArtCraft Team and are not covered by this license. They may be used only unmodified, and only as
-part of this repository and Craft Anything, under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
-Forks and modified versions must remove them.
+GPT Anything is an independent modified fork of Craft Anything. It is not an official ArtCraft product and is not sponsored, endorsed, or supported by the upstream project.
 
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>Made by the <a href="https://getartcraft.com/">ArtCraft</a> team and community.</sub>
-</p>
+The upstream MIT OR Apache-2.0 terms, copyright notices, third-party notices, and asset-specific licences remain applicable. This fork retains the original [MIT](LICENSE-MIT) and [Apache-2.0](LICENSE-APACHE) licence texts, [NOTICE](NOTICE), and [ATTRIBUTION.md](ATTRIBUTION.md).
+
+See [PRIVACY.md](PRIVACY.md) for the preliminary technical privacy notice. It is not a legal review and must be reviewed before release.

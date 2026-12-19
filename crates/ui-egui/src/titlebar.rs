@@ -15,9 +15,21 @@ use egui::{RichText, Ui, Vec2};
 pub const NATIVE_FRAME: bool = cfg!(target_os = "macos");
 /// Height of the custom title bar. On macOS it matches the system's title bar, so its window
 /// buttons sit centred in it.
-pub const HEIGHT: f32 = if NATIVE_FRAME { 32.0 } else { 40.0 };
+pub const HEIGHT: f32 = if NATIVE_FRAME {
+    32.0
+} else if cfg!(target_os = "android") {
+    48.0
+} else {
+    40.0
+};
 /// Height of the switches and buttons in the bar.
-const CONTROL: f32 = if NATIVE_FRAME { 26.0 } else { 30.0 };
+const CONTROL: f32 = if NATIVE_FRAME {
+    26.0
+} else if cfg!(target_os = "android") {
+    40.0
+} else {
+    30.0
+};
 /// How close to the window edge the pointer must be to resize.
 const EDGE: f32 = 5.0;
 /// Room left of the app mark for macOS's window buttons.
@@ -45,7 +57,7 @@ fn maximized(ctx: &egui::Context) -> bool {
 
 /// The window edge (or corner) under the pointer, when the window can be resized from there.
 pub fn edge_at(ctx: &egui::Context) -> Option<ResizeDirection> {
-    if NATIVE_FRAME || maximized(ctx) {
+    if NATIVE_FRAME || cfg!(target_os = "android") || maximized(ctx) {
         return None;
     }
     let pos = ctx.input(|i| i.pointer.hover_pos())?;
@@ -68,7 +80,7 @@ pub fn edge_at(ctx: &egui::Context) -> Option<ResizeDirection> {
 /// Windows draws a line of its own along the top of a window without a frame; a second one from
 /// us made the top edge twice as thick as the others, so there the top is left to it.
 pub fn window_edge(ctx: &egui::Context) {
-    if NATIVE_FRAME || maximized(ctx) {
+    if NATIVE_FRAME || cfg!(target_os = "android") || maximized(ctx) {
         return;
     }
     let t = Tokens::get(ctx);
@@ -135,12 +147,14 @@ pub fn show(app: &mut CraftApp, ui: &mut Ui) {
     // before the controls, so they get their own clicks.
     // Not focusable: it's the window's own frame, with nothing a key could do, so tabbing
     // stopped on a nameless strip (#2813). Moving the window from the keyboard is the system's.
-    let drag = ui.interact(bar, ui.scope_id().with("titlebar-drag"), egui::Sense::click_and_drag() - egui::Sense::FOCUSABLE);
-    if edge_at(&ctx).is_none() && drag.drag_started_by(egui::PointerButton::Primary) {
-        ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
-    }
-    if drag.double_clicked() {
-        ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!maximized(&ctx)));
+    if !cfg!(target_os = "android") {
+        let drag = ui.interact(bar, ui.scope_id().with("titlebar-drag"), egui::Sense::click_and_drag() - egui::Sense::FOCUSABLE);
+        if edge_at(&ctx).is_none() && drag.drag_started_by(egui::PointerButton::Primary) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
+        }
+        if drag.double_clicked() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!maximized(&ctx)));
+        }
     }
     ui.painter().hline(bar.x_range(), bar.bottom() - 0.5 * s, egui::Stroke::new(s, t.separator));
     // A download anywhere in the app fills the bottom edge of the bar, on every screen.
@@ -160,7 +174,7 @@ pub fn show(app: &mut CraftApp, ui: &mut Ui) {
         if home.on_hover_text(tr("Home")).clicked() {
             app.state.screen = Screen::Home;
         }
-        ui.label(theme::label_text("Craft Anything", theme::LABEL * s).color(t.text).strong());
+        ui.label(theme::label_text(if cfg!(target_os = "android") { "GPT Anything" } else { "Craft Anything" }, theme::LABEL * s).color(t.text).strong());
         let in_project = app.state.screen == Screen::Project;
         let project = if in_project { app.workspace.as_ref().map(|w| w.manifest.name.clone()) } else { app.view.project.clone() };
         let target = if in_project { None } else { app.view.active_target().map(|t| (t.name.clone(), t.kind)) };
@@ -182,6 +196,14 @@ pub fn show(app: &mut CraftApp, ui: &mut Ui) {
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
+            if cfg!(target_os = "android") {
+                if icons::button_box(ui, "settings", CONTROL * s, app.state.settings_open, "Settings").clicked() {
+                    app.state.settings_open = !app.state.settings_open;
+                }
+                usage_pill(app, ui);
+                crate::requests_ui::label(app, ui, CONTROL, s);
+                return;
+            }
             if !NATIVE_FRAME {
                 if window_button(ui, "x", "Close", true).clicked() {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -199,7 +221,7 @@ pub fn show(app: &mut CraftApp, ui: &mut Ui) {
             // Without window buttons on the right, keep the controls off the window's rounded corner.
             ui.add_space(if NATIVE_FRAME { 12.0 } else { 4.0 } * s);
             // Help sits at the end of the bar, apart from what changes how the app works.
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             {
                 let help = icons::button_box(ui, "circle-help", CONTROL * s, false, "Help");
                 egui::Popup::from_toggle_button_response(&help).show(|ui| {

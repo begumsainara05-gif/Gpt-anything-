@@ -535,7 +535,7 @@ pub enum RendererSetAside {
 }
 
 pub struct CraftApp {
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub(crate) updates: updates::Updates,
     pub engine: Arc<Engine>,
     pub hub: Arc<AiHub>,
@@ -763,14 +763,14 @@ pub struct CraftApp {
 
 impl CraftApp {
     /// Show the last update's result once the native window begins drawing.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub fn show_update_outcome_on_start(&mut self) {
         self.updates.startup();
     }
 
     /// Look for a newer release once the native window begins drawing, when the person allows it
     /// (Settings → General). Home offers one that is found; no answer says nothing.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub fn check_for_updates_on_start(&mut self) {
         if self.settings.check_for_updates {
             self.updates.check_at_start();
@@ -787,7 +787,7 @@ impl CraftApp {
         };
         i18n::set_language(&settings.language);
         let mut app = CraftApp {
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             updates: Default::default(),
             engine,
             hub,
@@ -1585,9 +1585,9 @@ impl CraftApp {
         if self.headless {
             return;
         }
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         let suggested = game_files::suggested_name(self);
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         self.jobs.spawn("Choose a file", false, move |_| {
             let d = rfd::AsyncFileDialog::new();
             if matches!(pick, Pick::Pictures | Pick::Attach) {
@@ -1623,6 +1623,68 @@ impl CraftApp {
             };
             Ok(Done::Picked { pick, path: handle.map(|h| h.path().to_path_buf()) })
         });
+        #[cfg(target_os = "android")]
+        {
+            if pick == Pick::SavePicture {
+                let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
+                let output = std::env::temp_dir().join(format!("gpt-anything-picture-export-{stamp}.png"));
+                game_files::save_to(self, output);
+                return;
+            }
+            let supported = matches!(pick, Pick::OpenFile | Pick::TargetFile | Pick::AgentProgram | Pick::Pictures | Pick::Attach);
+            if !supported {
+                self.toast(tr("This Android action still needs folder selection or a save-location picker, which is not available yet."), true);
+                return;
+            }
+            self.jobs.spawn("Choose a file", false, move |_| {
+                let title = match pick {
+                    Pick::Pictures => tr("Pictures of the original"),
+                    Pick::Attach => tr("Attach a picture or video"),
+                    Pick::TargetFile => tr("Pick the app, game or file to rebuild"),
+                    Pick::AgentProgram => tr("Where is the program?"),
+                    _ => tr("Open an app or file"),
+                };
+                let mime = match pick {
+                    Pick::Pictures => "image/*",
+                    Pick::Attach => "*/*",
+                    _ => "*/*",
+                };
+                let (tx, rx) = std::sync::mpsc::channel();
+                robius_file_picker::FileDialog::new()
+                    .set_title(title)
+                    .set_mime_type(mime)
+                    .pick_file(move |result| {
+                        let _ = tx.send(result);
+                    })
+                    .map_err(|e| format!("Could not open Android file picker: {e:?}"))?;
+                let selected = rx
+                    .recv()
+                    .map_err(|e| format!("Android file picker did not return: {e}"))?
+                    .map_err(|e| format!("Could not read the selected Android file: {e:?}"))?;
+                let Some(selected) = selected else {
+                    return Ok(Done::Picked { pick, path: None });
+                };
+                // SAF's content:// URI is streamed into a temporary local file by the picker.
+                // Copy it to a stable app-cache path before its temporary owner is dropped.
+                let local = selected.into_local_file().map_err(|e| format!("Could not copy the selected file into app cache: {e:?}"))?;
+                let original_name = local
+                    .display_name()
+                    .map(str::to_owned)
+                    .or_else(|| local.path().file_name().map(|n| n.to_string_lossy().into_owned()))
+                    .unwrap_or_else(|| "picked-file".to_owned());
+                let safe_name = std::path::Path::new(&original_name).file_name().unwrap_or_else(|| std::ffi::OsStr::new("picked-file")).to_string_lossy();
+                let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
+                // Use the OS temporary directory directly; the SAF picker has already
+                // materialized the selected content and this worker owns the copy operation.
+                let destination = std::env::temp_dir().join(format!("gpt-anything-picked-{stamp}-{safe_name}"));
+                std::fs::copy(local.path(), &destination).map_err(|e| format!("Could not copy the selected file into app cache: {e}"))?;
+                Ok(match pick {
+                    Pick::Pictures => Done::Pictures(vec![destination]),
+                    Pick::Attach => Done::ToAttach(vec![destination]),
+                    _ => Done::Picked { pick, path: Some(destination) },
+                })
+            });
+        }
     }
 
     /// The overview tool used for a "first look" and for answering without an AI.
@@ -2027,9 +2089,11 @@ impl CraftApp {
         if self.headless {
             return;
         }
+        #[cfg(not(target_os = "android"))]
         let name = self.view.active_target().map(|t| format!("{} report.md", t.name)).unwrap_or_else(|| "Craft Anything report.md".into());
+        #[cfg(not(target_os = "android"))]
         let engine = self.engine.clone();
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         self.jobs.spawn("Export report", true, move |_| {
             let picked = pollster::block_on(
                 rfd::AsyncFileDialog::new().set_title(tr("Save the report")).set_file_name(&name).add_filter("Markdown", &["md"]).save_file(),
@@ -2041,6 +2105,24 @@ impl CraftApp {
             engine.call("core_report_save", params, CallOptions::new(Caller::Ui)).map_err(|e| e.message)?;
             Ok(Done::Wrote { what: "report".into(), path: Some(path) })
         });
+        #[cfg(target_os = "android")]
+        {
+            let name = self.view.active_target().map(|t| format!("{} report.md", t.name)).unwrap_or_else(|| "GPT Anything report.md".into());
+            self.jobs.spawn("Export report", true, move |_| {
+                let (tx, rx) = std::sync::mpsc::channel();
+                robius_file_picker::FileDialog::new()
+                    .set_title(tr("Save the report"))
+                    .set_file_name(&name)
+                    .set_mime_type("text/markdown")
+                    .save_data(md.into_bytes(), move |result| {
+                        let _ = tx.send(result);
+                    })
+                    .map_err(|e| format!("Could not open Android save dialog: {e:?}"))?;
+                let saved =
+                    rx.recv().map_err(|e| format!("Android save dialog did not return: {e}"))?.map_err(|e| format!("Could not save the report: {e:?}"))?;
+                Ok(Done::Wrote { what: if saved.is_some() { "report-saved".into() } else { "report-cancelled".into() }, path: None })
+            });
+        }
     }
 
     // ---- results ----------------------------------------------------------------------------
@@ -2486,6 +2568,10 @@ impl CraftApp {
                 if let Some(p) = path {
                     self.toast(format!("{} {}", tr("Saved"), p.display()), false);
                     self.log(false, format!("Wrote {what} to {}", p.display()));
+                } else if what == "report-saved" {
+                    self.toast(tr("Report saved to the location you selected."), false);
+                } else if what == "picture-saved" {
+                    self.toast(tr("Picture saved to the location you selected."), false);
                 }
             }
         }
@@ -2632,7 +2718,7 @@ impl CraftApp {
     /// Whether an update may install now: it closes the app, so not while work is running or
     /// unsaved, nor while a sign-in window is open (its job is invisible, and closing would lose
     /// the sign-in before the browser profile is saved).
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub(crate) fn safe_to_install(&self) -> bool {
         !self.jobs.busy()
             && !self.runs.any_busy()
@@ -2652,7 +2738,7 @@ impl CraftApp {
 
     fn draw(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         {
             let safe = self.safe_to_install();
             if self.updates.show(&ctx, safe) {
@@ -2845,6 +2931,10 @@ impl CraftApp {
                 ctx.set_zoom_factor(next);
             }
         }
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        let update_dismissed = self.updates.dismiss();
+        #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+        let update_dismissed = false;
         if esc {
             if self.state.palette.open {
                 self.state.palette.open = false;
@@ -2852,7 +2942,7 @@ impl CraftApp {
                 home::dismiss(self);
             } else if self.state.settings_open {
                 self.state.settings_open = false;
-            } else if self.updates.dismiss() {
+            } else if update_dismissed {
                 // After the dialogs and Settings: they are Modals, drawn over the update window.
             } else if !matches!(self.state.screen, Screen::Home | Screen::Workbench) && !self.text_was_focused {
                 // Back to Home, unless Esc was meant for a text field. egui has already let go of
@@ -3049,10 +3139,10 @@ pub fn kind_icon(k: TargetKind) -> &'static str {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 pub mod updates;
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 impl Drop for CraftApp {
     fn drop(&mut self) {
         self.updates.finish();
