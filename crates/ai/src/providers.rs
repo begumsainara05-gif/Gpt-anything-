@@ -357,17 +357,25 @@ mod tests {
     fn provider_key_aliases_are_scoped_to_their_base_url() {
         let qwen = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
         assert_eq!(
-            env_key_with(qwen, |name| (name == "DASHSCOPE_API_KEY").then(|| "qwen-test".to_string())).as_deref(),
+            env_key_with(qwen, |name| {
+                (name == "DASHSCOPE_API_KEY").then(|| "qwen-test".to_string())
+            })
+            .as_deref(),
             Some("qwen-test")
         );
         assert_eq!(
-            env_key_with(qwen, |name| (name == "NVIDIA_NIM_API_KEY").then(|| "wrong-provider".to_string())),
+            env_key_with(qwen, |name| {
+                (name == "NVIDIA_NIM_API_KEY").then(|| "wrong-provider".to_string())
+            }),
             None
         );
 
         let nvidia = "https://integrate.api.nvidia.com/v1";
         assert_eq!(
-            env_key_with(nvidia, |name| (name == "NVIDIA_NIM_API_KEY").then(|| "nim-test".to_string())).as_deref(),
+            env_key_with(nvidia, |name| {
+                (name == "NVIDIA_NIM_API_KEY").then(|| "nim-test".to_string())
+            })
+            .as_deref(),
             Some("nim-test")
         );
     }
