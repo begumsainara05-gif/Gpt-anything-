@@ -351,4 +351,43 @@ mod tests {
         let found = env_key_with("https://router.requesty.ai/v1", |name| (name == "REQUESTY_API_KEY").then(|| "k".to_string()));
         assert_eq!(found.as_deref(), Some("k"));
     }
+
+    /// Region-aware and vendor-specific key aliases are resolved only for their own provider.
+    #[test]
+    fn provider_key_aliases_are_scoped_to_their_base_url() {
+        let qwen = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
+        assert_eq!(
+            env_key_with(qwen, |name| (name == "DASHSCOPE_API_KEY").then(|| "qwen-test".to_string())).as_deref(),
+            Some("qwen-test")
+        );
+        assert_eq!(
+            env_key_with(qwen, |name| (name == "NVIDIA_NIM_API_KEY").then(|| "wrong-provider".to_string())),
+            None
+        );
+
+        let nvidia = "https://integrate.api.nvidia.com/v1";
+        assert_eq!(
+            env_key_with(nvidia, |name| (name == "NVIDIA_NIM_API_KEY").then(|| "nim-test".to_string())).as_deref(),
+            Some("nim-test")
+        );
+    }
+
+    /// The expanded catalog includes common hosted inference APIs with their official roots.
+    #[test]
+    fn expanded_hosted_services_are_registered() {
+        for (name, base) in [
+            ("Cerebras", "https://api.cerebras.ai/v1"),
+            ("SambaNova", "https://api.sambanova.ai/v1"),
+            ("Alibaba Cloud Model Studio (Qwen)", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"),
+            ("Z.AI (GLM)", "https://api.z.ai/api/paas/v4"),
+            ("MiniMax", "https://api.minimax.io/v1"),
+            ("NVIDIA NIM", "https://integrate.api.nvidia.com/v1"),
+        ] {
+            let provider = of_base(base);
+            assert!(provider.is_some(), "missing provider {name}");
+            if let Some(provider) = provider {
+                assert_eq!(provider.name, name);
+            }
+        }
+    }
 }
