@@ -2,6 +2,8 @@
 //! inside one, and save pictures as PNG files, after the person confirms they may unpack the game.
 //! Everything runs through the engine's `game_*` tools; this screen only shows and asks.
 
+#[cfg(target_os = "android")]
+use crate::Done;
 use crate::i18n::{tr, trf};
 use crate::state::{GameFiles, GameJob, Modal, PendingPicture};
 use crate::theme::{self, Tokens};
@@ -391,8 +393,36 @@ pub fn tool_done(app: &mut CraftApp, job: u64, tool: &str, params: &Value, resul
         // The archives' search says what went wrong with the folder.
         ("core_target_triage", Err(_)) => {}
         ("game_unreal_texture_export" | "game_unity_asset_export", Ok(v)) => {
-            let msg = format!("{} {}", tr("Saved"), v["output"].as_str().unwrap_or_default());
-            app.toast(msg, false);
+            #[cfg(target_os = "android")]
+            {
+                let output = v["output"].as_str().map(PathBuf::from);
+                if let Some(output) = output {
+                    let name = output.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "picture.png".into());
+                    app.jobs.spawn(tr("Save a picture"), false, move |_| {
+                        let bytes = std::fs::read(&output).map_err(|e| format!("Could not read the exported picture: {e}"))?;
+                        let (tx, rx) = std::sync::mpsc::channel();
+                        robius_file_picker::FileDialog::new()
+                            .set_file_name(name)
+                            .set_mime_type("image/png")
+                            .save_data(bytes, move |result| {
+                                let _ = tx.send(result);
+                            })
+                            .map_err(|e| format!("Could not open Android picture save dialog: {e:?}"))?;
+                        let saved = rx
+                            .recv()
+                            .map_err(|e| format!("Android picture save dialog did not return: {e}"))?
+                            .map_err(|e| format!("Could not save the picture: {e:?}"))?;
+                        Ok(Done::Wrote { what: if saved.is_some() { "picture-saved".into() } else { "picture-cancelled".into() }, path: None })
+                    });
+                } else {
+                    app.toast(tr("The exported picture path was missing."), true);
+                }
+            }
+            #[cfg(not(target_os = "android"))]
+            {
+                let msg = format!("{} {}", tr("Saved"), v["output"].as_str().unwrap_or_default());
+                app.toast(msg, false);
+            }
         }
         // A failed save says so; it isn't the archive's listing failing.
         ("game_unreal_texture_export" | "game_unity_asset_export", Err(e)) => {

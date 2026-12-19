@@ -2930,7 +2930,7 @@ impl CraftApp {
         let mut keep: Vec<PathBuf> = self.state.project_attachments.iter().chain(&self.state.make.pictures).cloned().collect();
         keep.extend(self.state.unsent.values().flat_map(|(_, files)| files.iter().cloned()));
         keep.extend(self.drafts.values().flat_map(|d| d.attachments.iter().cloned()));
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         {
             let root = project.clone();
             let job = self.jobs.spawn(tr("Paste pictures"), false, move |_| {

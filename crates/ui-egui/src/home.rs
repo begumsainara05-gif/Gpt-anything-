@@ -59,7 +59,7 @@ pub fn show(app: &mut CraftApp, ui: &mut Ui) {
             ui.add_space(pad);
             ui.vertical(|ui| {
                 ui.set_width(w);
-                #[cfg(not(target_arch = "wasm32"))]
+                #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
                 update_notice(app, ui);
                 crate::make::hero(app, ui, w);
                 ui.add_space(theme::space::XXL);
@@ -70,7 +70,7 @@ pub fn show(app: &mut CraftApp, ui: &mut Ui) {
 
 /// One line saying a newer Craft Anything was found, with the way to get it; the person can wave
 /// it away for this session. The buttons sit on their own row, so the words never run under them.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 fn update_notice(app: &mut CraftApp, ui: &mut Ui) {
     let Some(new) = app.updates.offered().map(craft_update::Release::version_label) else { return };
     let t = Tokens::get(ui.ctx());
