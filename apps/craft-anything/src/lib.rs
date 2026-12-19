@@ -14,6 +14,22 @@ use std::sync::Arc;
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 pub fn android_main(app: winit::platform::android::activity::AndroidApp) {
+    // Android's APK and executable locations are not writable app-data locations. Use the
+    // private directory supplied by Android before loading settings or constructing KeyStore.
+    let Some(app_data_dir) = app.internal_data_path() else {
+        log::error!("Android did not provide an app-private data directory; refusing to use a relative configuration path.");
+        return;
+    };
+    let config_dir = app_data_dir.join("craft-anything");
+    if let Err(error) = std::fs::create_dir_all(&config_dir) {
+        log::error!("Could not create the app-private configuration directory: {error}");
+        return;
+    }
+    if craft_anything_engine::settings::set_config_dir_override(config_dir).is_err() {
+        log::error!("Android configuration directory was already selected.");
+        return;
+    }
+
     let mut session = Session::new(Settings::load());
     let plugins = craft_anything_engine::plugins::install(&mut session);
     let mut layer_tools = craft_anything_ai::tools();

@@ -30,10 +30,32 @@ pub use version::version_order;
 
 use std::path::{Path, PathBuf};
 
-/// TLS configuration using the operating system's certificate trust store instead of a
-/// compile-time root list, matching `craft-update`.
+/// TLS configuration for hosted services and engine downloads.
+///
+/// Android's platform verifier requires explicit JNI/JVM initialization and Kotlin glue that
+/// this NativeActivity app does not ship. Use the bundled Mozilla roots there instead; this
+/// keeps certificate verification enabled without relying on an uninitialized Android verifier.
+/// Other platforms continue to use their native trust stores.
 pub fn tls_config() -> ureq::tls::TlsConfig {
-    ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build()
+    #[cfg(target_os = "android")]
+    let roots = ureq::tls::RootCerts::WebPki;
+    #[cfg(not(target_os = "android"))]
+    let roots = ureq::tls::RootCerts::PlatformVerifier;
+
+    ureq::tls::TlsConfig::builder().root_certs(roots).build()
+}
+
+#[cfg(test)]
+mod tls_tests {
+    #[test]
+    fn tls_uses_a_verifier_available_on_this_platform() {
+        let config = super::tls_config();
+        let roots = config.root_certs();
+        #[cfg(target_os = "android")]
+        assert!(matches!(roots, ureq::tls::RootCerts::WebPki));
+        #[cfg(not(target_os = "android"))]
+        assert!(matches!(roots, ureq::tls::RootCerts::PlatformVerifier));
+    }
 }
 
 /// Cut `line` to at most `max` bytes without splitting a UTF-8 character. The engine parsers cap
