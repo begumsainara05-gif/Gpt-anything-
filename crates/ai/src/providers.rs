@@ -137,6 +137,14 @@ pub fn services() -> Vec<Service> {
     let mut out = vec![
         Service { name: "Your own server", kind: BackendKind::OpenaiCompatible, base_url: None, default_model: "", needs_address: true, key_env: None },
         named("OpenRouter", BackendKind::Openrouter, crate::openai::OPENROUTER_DEFAULT_MODEL),
+        Service {
+            name: "OpenCode Go",
+            kind: BackendKind::OpenaiCompatible,
+            base_url: Some(crate::openai::OPENCODE_GO_BASE),
+            default_model: crate::openai::OPENCODE_GO_DEFAULT_MODEL,
+            needs_address: false,
+            key_env: Some("OPENCODEGO_API_KEY"),
+        },
         named("OpenAI", BackendKind::Openai, crate::openai::OPENAI_DEFAULT_MODEL),
         named("Anthropic native", BackendKind::Anthropic, crate::anthropic::DEFAULT_MODEL),
         named("Gemini", BackendKind::Gemini, crate::openai::GEMINI_DEFAULT_MODEL),
@@ -221,7 +229,12 @@ mod tests {
         names.dedup();
         assert_eq!(names.len(), all.len(), "two services share a name");
         assert!(all.iter().all(|s| s.kind != BackendKind::AgentCli));
-        assert_eq!(all.len(), 5 + PROVIDERS.len());
+        assert_eq!(all.len(), 6 + PROVIDERS.len());
+        let go = all.iter().find(|s| s.name == "OpenCode Go").expect("OpenCode Go is offered directly");
+        assert_eq!(go.base_url, Some(crate::openai::OPENCODE_GO_BASE));
+        assert_eq!(go.default_model, crate::openai::OPENCODE_GO_DEFAULT_MODEL);
+        assert_eq!(go.key_env, Some("OPENCODEGO_API_KEY"));
+        assert!(!go.needs_address);
         assert!(all.iter().skip(1).all(|s| !s.needs_address && !s.default_model.is_empty()));
     }
 
