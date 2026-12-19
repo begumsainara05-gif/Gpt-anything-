@@ -368,6 +368,7 @@ pub fn clone_or_copy(from: &Path, to: &Path) -> std::io::Result<()> {
 mod tests {
     use super::*;
 
+    #[cfg(not(target_os = "android"))]
     #[test]
     fn lock_files_are_regular_private_and_do_not_create_parent_directories() {
         let dir = tempfile::tempdir().unwrap();
@@ -392,6 +393,7 @@ mod tests {
         }
     }
 
+    #[cfg(not(target_os = "android"))]
     #[test]
     fn an_exclusive_lock_waits_a_bounded_time_and_stops_when_cancelled() {
         let dir = tempfile::tempdir().unwrap();
@@ -410,6 +412,16 @@ mod tests {
         assert!(lock_exclusive(&path, std::time::Duration::ZERO, None).is_err(), "a second handle in one process is refused too");
         drop(held);
         lock_exclusive(&path, std::time::Duration::ZERO, None).unwrap();
+    }
+
+    #[cfg(target_os = "android")]
+    #[test]
+    fn android_config_lock_serializes_settings_writers_without_file_locking() {
+        let path = Path::new("config.toml.lock");
+        let first = lock_exclusive(path, std::time::Duration::ZERO, None).unwrap();
+        assert!(lock_exclusive(path, std::time::Duration::ZERO, None).is_err());
+        drop(first);
+        assert!(lock_exclusive(path, std::time::Duration::ZERO, None).is_ok());
     }
 
     #[test]
