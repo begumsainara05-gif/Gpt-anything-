@@ -106,6 +106,60 @@ pub const PROVIDERS: &[Provider] = &[
         default_model: "anthropic/claude-opus-5-5",
         catalog_id: "requesty",
     },
+    Provider {
+        name: "Cerebras",
+        kind: BackendKind::OpenaiCompatible,
+        base_url: "https://api.cerebras.ai/v1",
+        key_env: "CEREBRAS_API_KEY",
+        alt_key_env: None,
+        default_model: "qwen-3.8-27b",
+        catalog_id: "cerebras",
+    },
+    Provider {
+        name: "SambaNova",
+        kind: BackendKind::OpenaiCompatible,
+        base_url: "https://api.sambanova.ai/v1",
+        key_env: "SAMBANOVA_API_KEY",
+        alt_key_env: None,
+        default_model: "gpt-oss-120b",
+        catalog_id: "sambanova",
+    },
+    Provider {
+        name: "Alibaba Cloud Model Studio (Qwen)",
+        kind: BackendKind::OpenaiCompatible,
+        base_url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+        key_env: "QWEN_API_KEY",
+        alt_key_env: Some("DASHSCOPE_API_KEY"),
+        default_model: "qwen-plus",
+        catalog_id: "alibaba",
+    },
+    Provider {
+        name: "Z.AI (GLM)",
+        kind: BackendKind::OpenaiCompatible,
+        base_url: "https://api.z.ai/api/paas/v4",
+        key_env: "ZAI_API_KEY",
+        alt_key_env: None,
+        default_model: "glm-5.3",
+        catalog_id: "zai",
+    },
+    Provider {
+        name: "MiniMax",
+        kind: BackendKind::OpenaiCompatible,
+        base_url: "https://api.minimax.io/v1",
+        key_env: "MINIMAX_API_KEY",
+        alt_key_env: None,
+        default_model: "MiniMax-M4",
+        catalog_id: "minimax",
+    },
+    Provider {
+        name: "NVIDIA NIM",
+        kind: BackendKind::OpenaiCompatible,
+        base_url: "https://integrate.api.nvidia.com/v1",
+        key_env: "NVIDIA_API_KEY",
+        alt_key_env: Some("NVIDIA_NIM_API_KEY"),
+        default_model: "deepseek-ai/deepseek-v4-flash",
+        catalog_id: "nvidia",
+    },
 ];
 
 impl Provider {
@@ -296,5 +350,52 @@ mod tests {
         assert!(of_base("https://router.requesty.ai.example.test/v1").is_none());
         let found = env_key_with("https://router.requesty.ai/v1", |name| (name == "REQUESTY_API_KEY").then(|| "k".to_string()));
         assert_eq!(found.as_deref(), Some("k"));
+    }
+
+    /// Region-aware and vendor-specific key aliases are resolved only for their own provider.
+    #[test]
+    fn provider_key_aliases_are_scoped_to_their_base_url() {
+        let qwen = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
+        assert_eq!(
+            env_key_with(qwen, |name| {
+                (name == "DASHSCOPE_API_KEY").then(|| "qwen-test".to_string())
+            })
+            .as_deref(),
+            Some("qwen-test")
+        );
+        assert_eq!(
+            env_key_with(qwen, |name| {
+                (name == "NVIDIA_NIM_API_KEY").then(|| "wrong-provider".to_string())
+            }),
+            None
+        );
+
+        let nvidia = "https://integrate.api.nvidia.com/v1";
+        assert_eq!(
+            env_key_with(nvidia, |name| {
+                (name == "NVIDIA_NIM_API_KEY").then(|| "nim-test".to_string())
+            })
+            .as_deref(),
+            Some("nim-test")
+        );
+    }
+
+    /// The expanded catalog includes common hosted inference APIs with their official roots.
+    #[test]
+    fn expanded_hosted_services_are_registered() {
+        for (name, base) in [
+            ("Cerebras", "https://api.cerebras.ai/v1"),
+            ("SambaNova", "https://api.sambanova.ai/v1"),
+            ("Alibaba Cloud Model Studio (Qwen)", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"),
+            ("Z.AI (GLM)", "https://api.z.ai/api/paas/v4"),
+            ("MiniMax", "https://api.minimax.io/v1"),
+            ("NVIDIA NIM", "https://integrate.api.nvidia.com/v1"),
+        ] {
+            let provider = of_base(base);
+            assert!(provider.is_some(), "missing provider {name}");
+            if let Some(provider) = provider {
+                assert_eq!(provider.name, name);
+            }
+        }
     }
 }

@@ -3,7 +3,7 @@ name: Android debug APK
 on:
   workflow_dispatch:
   push:
-    branches: [fix/remove-invalid-gradle-android-ci]
+    branches: [fix/remove-invalid-gradle-android-ci, fix/android-private-storage-and-tls]
     paths:
       - "apps/craft-anything/**"
       - "crates/**"
@@ -11,7 +11,7 @@ on:
       - "Cargo.lock"
       - ".github/workflows/android-apk.yml"
   pull_request:
-    branches: [fix/remove-invalid-gradle-android-ci]
+    branches: [fix/remove-invalid-gradle-android-ci, fix/android-private-storage-and-tls]
     paths:
       - "apps/craft-anything/**"
       - "crates/**"
@@ -27,6 +27,18 @@ permissions:
   contents: read
 
 jobs:
+  provider-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@1.97.0
+
+      - name: Test hosted API provider registry
+        run: cargo test -p craft-anything-ai providers::tests --locked
+
   build-debug-apk:
     runs-on: ubuntu-latest
     steps:
@@ -93,7 +105,7 @@ jobs:
         run: cargo install cargo-rapk --locked
 
       - name: Build Android debug APK
-        run: cargo rapk build --package craft-anything --target aarch64-linux-android --no-default-features
+        run: cargo rapk build --package craft-anything --target aarch64-linux-android --no-default-features --lib
 
       - name: Stage APK artifact
         shell: bash
@@ -106,6 +118,21 @@ jobs:
             exit 1
           fi
           cp "$APK" dist/GPT-Anything-debug.apk
+
+      - name: Validate APK archive, package, and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="dist/GPT-Anything-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -x "$BUILD_TOOLS/apksigner"
+          test -x "$BUILD_TOOLS/aapt"
+          "$BUILD_TOOLS/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "$RUNNER_TEMP/GPT-Anything-signed.apk" "$APK"
+          mv "$RUNNER_TEMP/GPT-Anything-signed.apk" "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -m 1 '^package:'
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
