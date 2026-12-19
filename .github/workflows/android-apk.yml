@@ -81,11 +81,11 @@ jobs:
             echo "AR_aarch64_linux_android=$TOOLCHAIN/llvm-ar"
           } >> "$GITHUB_ENV"
 
-      - name: Install cargo-apk
-        run: cargo install cargo-apk --locked
+      - name: Install maintained cargo-rapk packager
+        run: cargo install cargo-rapk --locked
 
       - name: Build Android debug APK
-        run: cargo apk build --package craft-anything --lib --target aarch64-linux-android --no-default-features
+        run: cargo rapk build --package craft-anything --lib --target aarch64-linux-android --no-default-features
 
       - name: Stage APK artifact
         shell: bash
