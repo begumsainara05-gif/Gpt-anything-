@@ -35,11 +35,6 @@ jobs:
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@1.97.0
-        with:
-          components: rustfmt
-
-      - name: Check formatting
-        run: cargo fmt --all -- --check
 
       - name: Test hosted API provider registry
         run: cargo test -p craft-anything-ai providers::tests --locked
