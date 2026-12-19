@@ -3,7 +3,7 @@ name: Android debug APK
 on:
   workflow_dispatch:
   push:
-    branches: [fix/remove-invalid-gradle-android-ci, fix/android-private-storage-and-tls]
+    branches: [fix/remove-invalid-gradle-android-ci, fix/android-private-storage-and-tls, fix/android-config-locking]
     paths:
       - "apps/craft-anything/**"
       - "crates/**"
