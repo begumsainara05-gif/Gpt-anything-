@@ -49,7 +49,8 @@ pub fn tls_config() -> ureq::tls::TlsConfig {
 mod tls_tests {
     #[test]
     fn tls_uses_a_verifier_available_on_this_platform() {
-        let roots = super::tls_config().root_certs();
+        let config = super::tls_config();
+        let roots = config.root_certs();
         #[cfg(target_os = "android")]
         assert!(matches!(roots, ureq::tls::RootCerts::WebPki));
         #[cfg(not(target_os = "android"))]
